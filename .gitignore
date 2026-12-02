@@ -87,3 +87,6 @@ psalm.xml
 
 # --- Baseline / overlay installer conflict artifacts ---
 *.overlay-new
+
+# Local Qodana results and caches
+/.qodana/

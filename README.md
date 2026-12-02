@@ -145,3 +145,10 @@ GNU General Public License 2.0 or later. See the license information in `xoops_v
 ## Credits
 
 Based on the earlier XOOPS DebugBar integration by Richard Griffith and trabis, with subsequent XOOPS 2.7 compatibility, diagnostics, analytics, logging, and security work maintained by the XOOPS community.
+
+## Qodana inspections
+
+The optional Qodana workflow runs alongside existing quality checks. Add this
+repository's `QODANA_TOKEN` secret to enable it; runs without the token print a
+skip notice. See [Qodana setup and scope](docs/QODANA.md). No module-local
+development vendor directory is required.
