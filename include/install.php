@@ -409,6 +409,7 @@ function _debugbar_patch_vendor_assets(string $destDir): bool
             [
                 "                if (v._vd) return (v._vd[2] || '') + ' {…}';",
                 "                if (v._vd) return this.esc(v._vd[2] || '') + ' {…}';",
+                "                if (vd) return (typeof vd[2] === 'string' ? this.esc(vd[2]) : '') + ' {…}';",
             ],
         ],
         'widgets/mails/widget.js' => [
@@ -423,7 +424,10 @@ function _debugbar_patch_vendor_assets(string $destDir): bool
         ],
         'widgets/http/widget.js' => [
             [
-                '                            PhpDebugBar.Widgets.renderValueInto(valueTd, request.details[key]);',
+                [
+                    '                            PhpDebugBar.Widgets.renderValueInto(valueTd, request.details[key]);',
+                    '                            PhpDebugBar.Widgets.renderValueInto(valueTd, request.details[key], false, request.details_html);',
+                ],
                 '                            PhpDebugBar.Widgets.renderSafeValueInto(valueTd, request.details[key]);',
             ],
         ],
@@ -433,7 +437,10 @@ function _debugbar_patch_vendor_assets(string $destDir): bool
                 "                name.textContent = String(tpl.name ?? tpl.html ?? '');",
             ],
             [
-                '                            PhpDebugBar.Widgets.renderValueInto(valueTd, tpl.params[key]);',
+                [
+                    '                            PhpDebugBar.Widgets.renderValueInto(valueTd, tpl.params[key]);',
+                    '                            PhpDebugBar.Widgets.renderValueInto(valueTd, tpl.params[key], false, tpl.params_html);',
+                ],
                 '                            PhpDebugBar.Widgets.renderSafeValueInto(valueTd, tpl.params[key]);',
             ],
         ],
@@ -458,15 +465,15 @@ function _debugbar_patch_vendor_assets(string $destDir): bool
         }
 
         $patched = $contents;
-        foreach ($replacements as [$search, $replacement]) {
-            if (str_contains($patched, $search)) {
-                $patched = str_replace($search, $replacement, $patched);
+        foreach ($replacements as $patch) {
+            [$search, $replacement] = $patch;
+            $patched = str_replace($search, $replacement, $patched, $matches);
 
-                continue;
-            }
-
-            // Keep direct calls idempotent while still detecting vendor drift.
-            if (str_contains($patched, $replacement)) {
+            // Recognize our replacement and the upstream VarDumper fix in 3.8.1.
+            $upstreamReplacement = $patch[2] ?? null;
+            if ($matches > 0 || str_contains($patched, $replacement)
+                || ($upstreamReplacement !== null && str_contains($patched, $upstreamReplacement))
+            ) {
                 continue;
             }
 
