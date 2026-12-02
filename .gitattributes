@@ -36,3 +36,9 @@
 # It is the industry-standard location, and the About tab will read the release
 # history from it once docs/changelog.txt is retired.
 # /CHANGELOG.md           export-ignore
+
+# Qodana development configuration
+/.qodana export-ignore
+/qodana.yaml export-ignore
+/docs/QODANA.md export-ignore
+/.github/workflows/qodana.yml export-ignore
