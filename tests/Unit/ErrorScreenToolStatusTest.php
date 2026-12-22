@@ -34,6 +34,36 @@ final class ErrorScreenToolStatusTest extends TestCase
         }
     }
 
+    public function testLegacyTracyUsesTheHostStatusWithoutModuleOrPackageMetadata(): void
+    {
+        require_once dirname(__DIR__, 2) . '/language/english/admin.php';
+        $active = ErrorScreenToolStatus::describe('xtracy', false, false, false, '', 'active', '', legacyTracy: true);
+        self::assertSame(['label' => 'Enabled', 'color' => 'green', 'hint' => ''], $active);
+        $disabled = ErrorScreenToolStatus::describe('xtracy', false, false, false, '', 'disabled', 'Host disabled Tracy.', legacyTracy: true);
+        self::assertSame(['label' => 'Disabled', 'color' => 'gray', 'hint' => 'Host disabled Tracy.'], $disabled);
+    }
+
+    public function testBrokenDebugConfigurationReportsTheCoreError(): void
+    {
+        require_once dirname(__DIR__, 2) . '/language/english/admin.php';
+        foreach (['xtracy', 'xwhoops'] as $provider) {
+            $row = ErrorScreenToolStatus::describe($provider, true, true, false, 'core', 'dormant', '', debugError: 'Test parse failure.');
+            self::assertSame('Installed, not active', $row['label']);
+            self::assertStringContainsString('repair xoops_data/data/debug.php', $row['hint']);
+            self::assertStringContainsString('Test parse failure.', $row['hint']);
+        }
+    }
+
+    public function testTracyFileSettingAndToolbarOverrideHaveDifferentGuidance(): void
+    {
+        require_once dirname(__DIR__, 2) . '/language/english/admin.php';
+        $file = ErrorScreenToolStatus::describe('xtracy', true, true, true, 'xtracy', 'disabled', 'Switched off.', disabledInFile: true);
+        self::assertSame('Installed, not active', $file['label']);
+        self::assertStringContainsString('Set "enabled" to true', $file['hint']);
+        $button = ErrorScreenToolStatus::describe('xtracy', true, true, true, 'xtracy', 'disabled', 'Switched off.', switchedOff: true);
+        self::assertSame(['label' => 'Disabled', 'color' => 'gray', 'hint' => 'Switched off.'], $button);
+    }
+
     /** @return iterable<string, array{'xtracy'|'xwhoops', bool, bool, bool, string, string, string, bool, string, string, string}> */
     public static function situations(): iterable
     {

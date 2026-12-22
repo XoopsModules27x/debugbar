@@ -18,7 +18,20 @@ final class ErrorScreenToolStatus
         string $status,
         string $message,
         bool $switchedOff = false,
+        string $debugError = '',
+        bool $disabledInFile = false,
+        bool $legacyTracy = false,
     ): array {
+        if ($legacyTracy && $provider === 'xtracy') {
+            // A legacy host can supply Tracy directly, outside Composer and xTracy.
+            if ($status === 'active') {
+                return self::row(_AM_DEBUGBAR_ENABLED, 'green', '');
+            }
+            if ($status === 'disabled') {
+                return self::row(_AM_DEBUGBAR_DISABLED, 'gray', $message);
+            }
+        }
+
         $moduleName = $provider === 'xtracy' ? 'xTracy' : 'xWhoops';
         if (! $libraryInstalled) {
             $hint = $provider === 'xtracy' ? _AM_DEBUGBAR_TRACY_HINT_LIBRARY : _AM_DEBUGBAR_WHOOPS_HINT_LIBRARY;
@@ -27,6 +40,13 @@ final class ErrorScreenToolStatus
         }
         if (! $moduleActive) {
             return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', sprintf(_AM_DEBUGBAR_ERROR_TOOL_HINT_MODULE, $moduleName));
+        }
+        if ($debugError !== '') {
+            return self::row(
+                _AM_DEBUGBAR_INSTALLED_INACTIVE,
+                'orange',
+                sprintf(_AM_DEBUGBAR_ERROR_TOOL_HINT_DEBUG_ERROR, $debugError),
+            );
         }
         if (! $debugFileActive) {
             return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', _AM_DEBUGBAR_ERROR_TOOL_HINT_DEBUG_FILE);
@@ -44,6 +64,9 @@ final class ErrorScreenToolStatus
         }
         if ($status === 'disabled' && $switchedOff) {
             return self::row(_AM_DEBUGBAR_DISABLED, 'gray', $message);
+        }
+        if ($disabledInFile) {
+            return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', _AM_DEBUGBAR_TRACY_HINT_DISABLED_IN_FILE);
         }
 
         return self::row(

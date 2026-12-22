@@ -291,10 +291,10 @@ if ($tracySettings === []) {
     $tracySettings = is_array($debugConfig['tracy'] ?? null) ? $debugConfig['tracy'] : [];
 }
 $tracyOverride = function_exists('xoops_readDebugRuntimeOverride') ? xoops_readDebugRuntimeOverride() : [];
-$tracyWanted = is_bool($tracyOverride['tracy_enabled'] ?? null)
-    ? $tracyOverride['tracy_enabled']
-    : ($tracySettings['enabled'] ?? null);
+$tracyOverrideEnabled = $tracyOverride['tracy_enabled'] ?? null;
 $hasScreenStatus = defined('XOOPS_ERROR_SCREEN_STATUS');
+$legacyTracy = ! $hasScreenStatus && $tracyControlAvailable;
+$debugError = function_exists('xoops_getDebugConfigError') ? (string) xoops_getDebugConfigError() : '';
 $screen = [
     $debugConfig !== [] || (! $hasScreenStatus && $tracyControlAvailable),
     defined('XOOPS_ERROR_SCREEN_OWNER') ? (string) constant('XOOPS_ERROR_SCREEN_OWNER') : ($tracyControlAvailable ? 'xtracy' : ''),
@@ -306,10 +306,13 @@ $hasPackage = static fn (string $package): bool => class_exists(\Composer\Instal
     && \Composer\InstalledVersions::isInstalled($package);
 $tracyRow = ErrorScreenToolStatus::describe(
     'xtracy',
-    $hasPackage('tracy/tracy'),
+    $hasPackage('tracy/tracy') || is_file(XOOPS_ROOT_PATH . '/modules/xtracy/vendor/tracy/tracy/composer.json'),
     function_exists('xoops_isActiveModule') && xoops_isActiveModule('xtracy'),
     ...$screen,
-    switchedOff: $tracyWanted === false,
+    switchedOff: $tracyOverrideEnabled === false,
+    debugError: $debugError,
+    disabledInFile: ! is_bool($tracyOverrideEnabled) && ($tracySettings['enabled'] ?? null) === false,
+    legacyTracy: $legacyTracy,
 );
 // xWhoops loads its Composer autoloader lazily, after Core selects it.
 $whoopsRow = ErrorScreenToolStatus::describe(
@@ -317,6 +320,7 @@ $whoopsRow = ErrorScreenToolStatus::describe(
     $hasPackage('filp/whoops') || is_file(XOOPS_ROOT_PATH . '/modules/xwhoops/vendor/filp/whoops/composer.json'),
     function_exists('xoops_isActiveModule') && xoops_isActiveModule('xwhoops'),
     ...$screen,
+    debugError: $debugError,
 );
 $statusRows[] = [_AM_DEBUGBAR_TRACY, $tracyRow['label'], $tracyRow['color'], $tracyRow['hint']];
 $statusRows[] = [_AM_DEBUGBAR_WHOOPS, $whoopsRow['label'], $whoopsRow['color'], $whoopsRow['hint']];
