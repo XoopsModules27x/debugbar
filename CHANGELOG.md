@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Report when Tracy is installed but inactive, with an explanation and the next configuration step.
+- Report the status of Tracy and Whoops separately, with hints for inactive tools and the current error-screen owner.
 
 ## [1.4.2] - 2026-12-02
 

@@ -2,32 +2,41 @@
 
 namespace XoopsModules\Debugbar\Analysis;
 
-final class TracyToolbarStatus
+final class ErrorScreenToolStatus
 {
-    /** @return array{label: string, color: 'gray'|'orange'|'green', hint: string} */
+    /**
+     * @param 'xtracy'|'xwhoops' $provider
+     *
+     * @return array{label: string, color: 'gray'|'orange'|'green', hint: string}
+     */
     public static function describe(
+        string $provider,
         bool $libraryInstalled,
         bool $moduleActive,
         bool $debugFileActive,
         string $owner,
         string $status,
         string $message,
-        bool $switchedOff,
+        bool $switchedOff = false,
     ): array {
+        $moduleName = $provider === 'xtracy' ? 'xTracy' : 'xWhoops';
         if (! $libraryInstalled) {
-            return self::row(_AM_DEBUGBAR_NOT_INSTALLED, 'gray', _AM_DEBUGBAR_TRACY_HINT_LIBRARY);
+            $hint = $provider === 'xtracy' ? _AM_DEBUGBAR_TRACY_HINT_LIBRARY : _AM_DEBUGBAR_WHOOPS_HINT_LIBRARY;
+
+            return self::row(_AM_DEBUGBAR_NOT_INSTALLED, 'gray', $hint);
         }
         if (! $moduleActive) {
-            return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', _AM_DEBUGBAR_TRACY_HINT_MODULE);
+            return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', sprintf(_AM_DEBUGBAR_ERROR_TOOL_HINT_MODULE, $moduleName));
         }
         if (! $debugFileActive) {
-            return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', _AM_DEBUGBAR_TRACY_HINT_DEBUG_FILE);
+            return self::row(_AM_DEBUGBAR_INSTALLED_INACTIVE, 'orange', _AM_DEBUGBAR_ERROR_TOOL_HINT_DEBUG_FILE);
         }
-        if (! in_array($owner, ['xtracy', 'tracy'], true)) {
+        $legacyOwner = $provider === 'xtracy' ? 'tracy' : 'whoops';
+        if ($owner !== $provider && $owner !== $legacyOwner) {
             return self::row(
                 _AM_DEBUGBAR_INSTALLED_INACTIVE,
-                'orange',
-                sprintf(_AM_DEBUGBAR_TRACY_HINT_OWNER, $owner === '' ? 'core' : $owner),
+                'gray',
+                sprintf(_AM_DEBUGBAR_ERROR_TOOL_HINT_OWNER, $owner === '' ? 'core' : $owner, $moduleName, $provider),
             );
         }
         if ($status === 'active') {
@@ -40,7 +49,7 @@ final class TracyToolbarStatus
         return self::row(
             _AM_DEBUGBAR_INSTALLED_INACTIVE,
             'orange',
-            $message !== '' ? $message : _AM_DEBUGBAR_TRACY_HINT_STARTUP,
+            $message !== '' ? $message : sprintf(_AM_DEBUGBAR_ERROR_TOOL_HINT_STARTUP, $moduleName),
         );
     }
 

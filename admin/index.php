@@ -15,7 +15,7 @@ use XoopsModules\Debugbar\{
     Helper
 };
 use XoopsModules\Debugbar\Admin\AccessPolicy;
-use XoopsModules\Debugbar\Analysis\TracyToolbarStatus;
+use XoopsModules\Debugbar\Analysis\ErrorScreenToolStatus;
 
 /** @var Admin $adminObject */
 /** @var Helper $helper */
@@ -284,8 +284,7 @@ $statusRows = [
     ],
     [_AM_DEBUGBAR_TOOLBAR, $debugbarToolbarActive ? _AM_DEBUGBAR_ENABLED : ($debugbarPreferenceEnabled ? _AM_DEBUGBAR_WAITING_FOR_XOOPS_DEBUG : _AM_DEBUGBAR_DISABLED), $debugbarToolbarActive ? 'green' : 'orange'],
 ];
-// xTracy publishes its toggle status only when Core dispatches the error-screen event.
-// Read package metadata independently so an idle provider still shows as installed.
+// The rows share Core's owner and outcome. Package detection also works while a provider is idle.
 $debugConfig = function_exists('xoops_getDebugConfig') ? xoops_getDebugConfig() : [];
 $tracySettings = is_array($debugConfig['xtracy'] ?? null) ? $debugConfig['xtracy'] : [];
 if ($tracySettings === []) {
@@ -296,17 +295,31 @@ $tracyWanted = is_bool($tracyOverride['tracy_enabled'] ?? null)
     ? $tracyOverride['tracy_enabled']
     : ($tracySettings['enabled'] ?? null);
 $hasScreenStatus = defined('XOOPS_ERROR_SCREEN_STATUS');
-$tracyRow = TracyToolbarStatus::describe(
-    class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled('tracy/tracy'),
-    function_exists('xoops_isActiveModule') && xoops_isActiveModule('xtracy'),
+$screen = [
     $debugConfig !== [] || (! $hasScreenStatus && $tracyControlAvailable),
     defined('XOOPS_ERROR_SCREEN_OWNER') ? (string) constant('XOOPS_ERROR_SCREEN_OWNER') : ($tracyControlAvailable ? 'xtracy' : ''),
     $hasScreenStatus ? (string) constant('XOOPS_ERROR_SCREEN_STATUS') : ($tracyControlAvailable ? (string) constant('XOOPS_TRACY_STATUS') : ''),
     defined('XOOPS_ERROR_SCREEN_MESSAGE') ? (string) constant('XOOPS_ERROR_SCREEN_MESSAGE')
         : (defined('XOOPS_TRACY_MESSAGE') ? (string) constant('XOOPS_TRACY_MESSAGE') : ''),
-    $tracyWanted === false,
+];
+$hasPackage = static fn (string $package): bool => class_exists(\Composer\InstalledVersions::class)
+    && \Composer\InstalledVersions::isInstalled($package);
+$tracyRow = ErrorScreenToolStatus::describe(
+    'xtracy',
+    $hasPackage('tracy/tracy'),
+    function_exists('xoops_isActiveModule') && xoops_isActiveModule('xtracy'),
+    ...$screen,
+    switchedOff: $tracyWanted === false,
+);
+// xWhoops loads its Composer autoloader lazily, after Core selects it.
+$whoopsRow = ErrorScreenToolStatus::describe(
+    'xwhoops',
+    $hasPackage('filp/whoops') || is_file(XOOPS_ROOT_PATH . '/modules/xwhoops/vendor/filp/whoops/composer.json'),
+    function_exists('xoops_isActiveModule') && xoops_isActiveModule('xwhoops'),
+    ...$screen,
 );
 $statusRows[] = [_AM_DEBUGBAR_TRACY, $tracyRow['label'], $tracyRow['color'], $tracyRow['hint']];
+$statusRows[] = [_AM_DEBUGBAR_WHOOPS, $whoopsRow['label'], $whoopsRow['color'], $whoopsRow['hint']];
 
 // Render as a single HTML table inside one info box line
 $html = '<table style="border-collapse: collapse; width: auto;">';
