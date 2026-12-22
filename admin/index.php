@@ -15,6 +15,7 @@ use XoopsModules\Debugbar\{
     Helper
 };
 use XoopsModules\Debugbar\Admin\AccessPolicy;
+use XoopsModules\Debugbar\Analysis\TracyToolbarStatus;
 
 /** @var Admin $adminObject */
 /** @var Helper $helper */
@@ -283,25 +284,37 @@ $statusRows = [
     ],
     [_AM_DEBUGBAR_TOOLBAR, $debugbarToolbarActive ? _AM_DEBUGBAR_ENABLED : ($debugbarPreferenceEnabled ? _AM_DEBUGBAR_WAITING_FOR_XOOPS_DEBUG : _AM_DEBUGBAR_DISABLED), $debugbarToolbarActive ? 'green' : 'orange'],
 ];
-// Always reported, like the Ray row above, rather than hidden when unavailable.
-// Three distinct states matter to an administrator and "no row at all" tells
-// them none of them: Tracy is running, Tracy is available but switched off, or
-// this installation does not expose the bootstrap control (XOOPS_TRACY_STATUS is
-// defined in mainfile.php, so 2.7.x installations generally do not have it).
-// Silence read as "not supported" on the very line where it means "not present".
-if ($tracyControlAvailable) {
-    $statusRows[] = [_AM_DEBUGBAR_TRACY, $tracyActive ? _AM_DEBUGBAR_ENABLED : _AM_DEBUGBAR_DISABLED, $tracyActive ? 'green' : 'gray'];
-} else {
-    $statusRows[] = [_AM_DEBUGBAR_TRACY, _AM_DEBUGBAR_NOT_INSTALLED, 'gray'];
+// xTracy publishes its toggle status only when Core dispatches the error-screen event.
+// Read package metadata independently so an idle provider still shows as installed.
+$debugConfig = function_exists('xoops_getDebugConfig') ? xoops_getDebugConfig() : [];
+$tracySettings = is_array($debugConfig['xtracy'] ?? null) ? $debugConfig['xtracy'] : [];
+if ($tracySettings === []) {
+    $tracySettings = is_array($debugConfig['tracy'] ?? null) ? $debugConfig['tracy'] : [];
 }
+$tracyOverride = function_exists('xoops_readDebugRuntimeOverride') ? xoops_readDebugRuntimeOverride() : [];
+$tracyWanted = is_bool($tracyOverride['tracy_enabled'] ?? null)
+    ? $tracyOverride['tracy_enabled']
+    : ($tracySettings['enabled'] ?? null);
+$hasScreenStatus = defined('XOOPS_ERROR_SCREEN_STATUS');
+$tracyRow = TracyToolbarStatus::describe(
+    class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled('tracy/tracy'),
+    function_exists('xoops_isActiveModule') && xoops_isActiveModule('xtracy'),
+    $debugConfig !== [] || (! $hasScreenStatus && $tracyControlAvailable),
+    defined('XOOPS_ERROR_SCREEN_OWNER') ? (string) constant('XOOPS_ERROR_SCREEN_OWNER') : ($tracyControlAvailable ? 'xtracy' : ''),
+    $hasScreenStatus ? (string) constant('XOOPS_ERROR_SCREEN_STATUS') : ($tracyControlAvailable ? (string) constant('XOOPS_TRACY_STATUS') : ''),
+    defined('XOOPS_ERROR_SCREEN_MESSAGE') ? (string) constant('XOOPS_ERROR_SCREEN_MESSAGE')
+        : (defined('XOOPS_TRACY_MESSAGE') ? (string) constant('XOOPS_TRACY_MESSAGE') : ''),
+    $tracyWanted === false,
+);
+$statusRows[] = [_AM_DEBUGBAR_TRACY, $tracyRow['label'], $tracyRow['color'], $tracyRow['hint']];
 
 // Render as a single HTML table inside one info box line
 $html = '<table style="border-collapse: collapse; width: auto;">';
 // The colour lands inside a style attribute, where escaping would not save us —
 // htmlspecialchars passes a CSS payload straight through. The XMF 2.0 line
 // allowlists the value at runtime for that reason. Here it is unnecessary and
-// deliberately absent: every row of $statusRows is built in this file from a
-// closed set of literals, and analysis proves it, so the constraint is enforced
+// deliberately absent: every row of $statusRows uses a closed set of literals,
+// and analysis proves it, so the constraint is enforced
 // statically instead. If this ever takes a colour from config or a caller, the
 // allowlist goes back in — and analysis will stop proving the invariant, which
 // is the signal to notice.
@@ -309,10 +322,15 @@ foreach ($statusRows as $row) {
     $label = \htmlspecialchars($row[0], ENT_QUOTES, 'UTF-8');
     $value = \htmlspecialchars($row[1], ENT_QUOTES, 'UTF-8');
     $color = $row[2];
+    $hint = $row[3] ?? '';
+    $hintHtml = $hint === '' ? '' : '<div style="font-weight: normal; overflow-wrap: anywhere;">'
+        . \htmlspecialchars($hint, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>';
+    $maxWidth = $hint === '' ? '' : ' max-width: 28rem; white-space: normal;';
 
     $html .= '<tr>'
         . '<td style="padding: 2px 20px 2px 0; white-space: nowrap;">' . $label . '</td>'
-        . '<td style="padding: 2px 0; font-weight: bold; color: ' . $color . ';">' . $value . '</td>'
+        . '<td style="padding: 2px 0;' . $maxWidth . '">'
+        . '<strong style="color: ' . $color . ';">' . $value . '</strong>' . $hintHtml . '</td>'
         . '</tr>';
 }
 $html .= '</table>';

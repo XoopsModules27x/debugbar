@@ -4,6 +4,12 @@ All notable changes to the XOOPS DebugBar module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning.
 
+## [1.4.3] - 2026-12-22
+
+### Fixed
+
+- Report when Tracy is installed but inactive, with an explanation and the next configuration step.
+
 ## [1.4.1] - 2026-08-08
 
 ### Changed
