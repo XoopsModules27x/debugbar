@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The missing Whoops library hint explains that xWhoops release packages bundle Whoops and gives the Composer commands for Git checkouts.
+- The missing Whoops library hint gives the module-local Composer command and identifies xWhoops 2.0.0-Beta3 as the first version with bundled Whoops and support for a central installation.
 
 ## [1.4.3] - 2026-12-22
 

@@ -140,7 +140,7 @@ declare(strict_types=1);
 \define('_AM_DEBUGBAR_WHOOPS', 'Whoops error screen');
 \define('_AM_DEBUGBAR_TRACY_HINT_LIBRARY', 'The Tracy library is missing. Run "composer require tracy/tracy" in xoops_lib.');
 \define('_AM_DEBUGBAR_TRACY_HINT_DISABLED_IN_FILE', 'Tracy is switched off in xoops_data/data/debug.php. Set "enabled" to true in the "xtracy" block to start it.');
-\define('_AM_DEBUGBAR_WHOOPS_HINT_LIBRARY', 'The Whoops library is missing. The xWhoops release package includes it. For a Git checkout, run "composer install --no-dev" in modules/xwhoops or "composer require filp/whoops" in xoops_lib.');
+\define('_AM_DEBUGBAR_WHOOPS_HINT_LIBRARY', 'The Whoops library is missing. xWhoops 2.0.0-Beta3 and later bundle it in release packages and support "composer require filp/whoops" in xoops_lib. For any version, run "composer install --no-dev" in modules/xwhoops.');
 \define('_AM_DEBUGBAR_ERROR_TOOL_HINT_MODULE', 'The %s module is not active. Install or activate it under Modules.');
 \define('_AM_DEBUGBAR_ERROR_TOOL_HINT_DEBUG_FILE', 'xoops_data/data/debug.php is missing or switched off. If it is missing, copy debug.dist.php to debug.php in the same folder. Set "enabled" to true in debug.php. Test sites only.');
 \define('_AM_DEBUGBAR_ERROR_TOOL_HINT_DEBUG_ERROR', 'Check and repair xoops_data/data/debug.php. %s');
