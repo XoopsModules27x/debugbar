@@ -4,6 +4,22 @@ All notable changes to the XOOPS DebugBar module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning.
 
+## [1.4.3] - 2026-12-22
+
+### Fixed
+
+- Report the status of Tracy and Whoops separately, with hints for inactive tools and the current error-screen owner.
+
+## [1.4.2] - 2026-12-02
+
+### Fixed
+
+- The installer's asset patch recognizes the upstream VarDumper fix in php-debugbar 3.8.1, so a current bundle is no longer reported as changed.
+
+### Changed
+
+- The development requirement allows PHPUnit 11 and PHPUnit 13.4 or later.
+
 ## [1.4.1] - 2026-08-08
 
 ### Changed
