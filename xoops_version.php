@@ -22,7 +22,7 @@ xoops_loadLanguage('modinfo', basename(__DIR__));
 $modversion = [];
 
 // --- Module Info ---
-$modversion['version']      = '1.4.3';
+$modversion['version']      = '1.4.4';
 $modversion['release_date'] = '2026/12/22';
 $modversion['name']         = _MI_DEBUGBAR_NAME;
 $modversion['description']  = _MI_DEBUGBAR_DSC;

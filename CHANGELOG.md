@@ -4,6 +4,12 @@ All notable changes to the XOOPS DebugBar module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning.
 
+## [1.4.4] - 2026-12-22
+
+### Fixed
+
+- The missing Whoops library hint gives the module-local Composer command and identifies xWhoops 2.0.0-Beta3 as the first version with bundled Whoops and support for a central installation.
+
 ## [1.4.3] - 2026-12-22
 
 ### Fixed

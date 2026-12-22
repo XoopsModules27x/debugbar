@@ -68,8 +68,8 @@ final class ErrorScreenToolStatusTest extends TestCase
     public static function situations(): iterable
     {
         foreach ([
-            ['xtracy', 'tracy', 'xwhoops', 'composer require tracy/tracy'],
-            ['xwhoops', 'whoops', 'xtracy', 'composer install'],
+            ['xtracy', 'tracy', 'xwhoops', '"composer require tracy/tracy" in xoops_lib'],
+            ['xwhoops', 'whoops', 'xtracy', 'xWhoops 2.0.0-Beta3 and later bundle it in release packages and support "composer require filp/whoops" in xoops_lib. For any version, run "composer install --no-dev" in modules/xwhoops.'],
         ] as [$provider, $legacy, $other, $install]) {
             $inactive = 'Installed, not active';
             yield "$provider library missing" => [$provider, false, true, true, $provider, 'missing', '', false, 'Not installed', 'gray', $install];
