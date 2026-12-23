@@ -261,6 +261,9 @@ namespace {
         public function getTokenHTML(string $name = 'XOOPS_TOKEN'): string {}
 
         public function createToken(int $timeout = 0, string $name = 'XOOPS_TOKEN'): string {}
+
+        /** @param array<mixed> $token */
+        public function filterToken(array $token): bool {}
     }
 
     class XoopsLogger
