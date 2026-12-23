@@ -13,9 +13,17 @@ final class SessionTokens
     {
         $key = self::EXPLAIN . '_SESSION';
         $entries = $_SESSION[$key] ?? [];
+        $lifetime = (int) ini_get('session.gc_maxlifetime');
+        // Use one tenth of XOOPS's token lifetime, capped at one minute.
+        $margin = max(1, min(60, intdiv($lifetime > 0 ? $lifetime : 900, 10)));
+        $minimumExpiry = time() + $margin;
         if (is_array($entries)) {
             foreach (array_reverse($entries) as $entry) {
                 if (! is_array($entry) || ! $security->filterToken($entry)) {
+                    continue;
+                }
+                $expiry = $entry['expire'] ?? null;
+                if (! is_int($expiry) || $expiry < $minimumExpiry) {
                     continue;
                 }
                 $token = $entry['token'] ?? $entry['debugbar_token'] ?? '';
@@ -42,13 +50,28 @@ final class SessionTokens
         return $token;
     }
 
+    public static function trimPending(): void
+    {
+        self::trim('DEBUGBAR_XDEBUG', self::MAX_PENDING);
+        self::trim('DEBUGBAR_RUM', self::MAX_PENDING);
+    }
+
     public static function singleUse(\XoopsSecurity $security, string $name): string
+    {
+        // Keep recent pages usable without letting unsubmitted forms fill the session.
+        self::trim($name, self::MAX_PENDING - 1);
+
+        return $security->createToken(0, $name);
+    }
+
+    private static function trim(string $name, int $limit): void
     {
         $key = $name . '_SESSION';
         $entries = $_SESSION[$key] ?? [];
-        // Keep recent pages usable without letting unsubmitted forms fill the session.
-        $_SESSION[$key] = is_array($entries) ? array_slice($entries, 1 - self::MAX_PENDING) : [];
-
-        return $security->createToken(0, $name);
+        if (! is_array($entries)) {
+            $_SESSION[$key] = [];
+        } elseif (count($entries) > $limit) {
+            $_SESSION[$key] = array_slice($entries, -$limit);
+        }
     }
 }

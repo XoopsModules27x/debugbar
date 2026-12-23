@@ -90,6 +90,48 @@ final class SessionTokensTest extends TestCase
         self::assertCount(1, $_SESSION['DEBUGBAR_EXPLAIN_SESSION']);
     }
 
+    public function testExplainReplacesALegacyTokenRejectedByCore(): void
+    {
+        $_SESSION['DEBUGBAR_EXPLAIN_SESSION'] = [
+            ['id' => 'legacy-seed', 'debugbar_token' => 'rejected', 'expire' => time() + 600],
+        ];
+        $replacement = ['token' => 'replacement', 'expire' => time() + 600];
+        $security = $this->createMock(\XoopsSecurity::class);
+        $security->method('filterToken')->willReturn(true);
+        $security->expects($this->once())->method('check')->with(false, 'rejected', 'DEBUGBAR_EXPLAIN')->willReturn(false);
+        $security->expects($this->once())->method('createToken')->willReturnCallback(static function () use ($replacement): string {
+            $_SESSION['DEBUGBAR_EXPLAIN_SESSION'][] = $replacement;
+
+            return $replacement['token'];
+        });
+        self::assertSame('replacement', SessionTokens::explain($security));
+        self::assertSame([$replacement], $_SESSION['DEBUGBAR_EXPLAIN_SESSION']);
+    }
+
+    public function testExplainRenewsATokenWithNoTimeLeftForTheNextRequest(): void
+    {
+        $_SESSION['DEBUGBAR_EXPLAIN_SESSION'] = [['token' => 'last-second', 'expire' => time()]];
+        $security = $this->createMock(\XoopsSecurity::class);
+        $security->method('filterToken')->willReturn(true);
+        $security->expects($this->once())->method('createToken')->willReturnCallback(static function (): string {
+            $_SESSION['DEBUGBAR_EXPLAIN_SESSION'][] = ['token' => 'fresh', 'expire' => time() + 600];
+
+            return 'fresh';
+        });
+        self::assertSame('fresh', SessionTokens::explain($security));
+        self::assertCount(1, $_SESSION['DEBUGBAR_EXPLAIN_SESSION']);
+    }
+
+    public function testPreloadTrimRetainsRecentEntriesWithoutIssuingTokens(): void
+    {
+        $_SESSION['DEBUGBAR_XDEBUG_SESSION'] = range(1, 40);
+        SessionTokens::trimPending();
+        self::assertSame(['DEBUGBAR_XDEBUG_SESSION' => range(25, 40)], $_SESSION);
+        $_SESSION['DEBUGBAR_RUM_SESSION'] = range(1, 32);
+        SessionTokens::trimPending();
+        self::assertSame(range(17, 32), $_SESSION['DEBUGBAR_RUM_SESSION']);
+    }
+
     public function testSingleUsePoolsKeepOnlyRecentTokensAcrossPageLoads(): void
     {
         $next = 0;
