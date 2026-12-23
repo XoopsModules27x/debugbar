@@ -4,6 +4,12 @@ All notable changes to the XOOPS DebugBar module are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses semantic versioning.
 
+## [1.4.5] - 2026-12-22
+
+### Fixed
+
+- Keep administrator sessions from filling with DebugBar tokens by reusing one expiring SQL EXPLAIN token and limiting pending Xdebug and web-vitals tokens.
+
 ## [1.4.4] - 2026-12-22
 
 ### Fixed

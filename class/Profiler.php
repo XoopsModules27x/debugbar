@@ -75,7 +75,7 @@ final class Profiler
 
             $trigger = [
                 'armUrl' => XOOPS_URL . '/modules/debugbar/xdebug-arm.php',
-                'token' => $GLOBALS['xoopsSecurity']->createToken(0, 'DEBUGBAR_XDEBUG'),
+                'token' => SessionTokens::singleUse($GLOBALS['xoopsSecurity'], 'DEBUGBAR_XDEBUG'),
                 'available' => (bool) (XdebugStatus::read()['can_trigger'] ?? false),
                 'profiledFile' => $profiledFile,
                 'armFailed' => $this->armFailed,
@@ -152,7 +152,7 @@ final class Profiler
             $rum = [
                 'url' => XOOPS_URL . '/modules/debugbar/beacon.php',
                 'id' => $this->requestId,
-                'token' => $GLOBALS['xoopsSecurity']->createToken(0, 'DEBUGBAR_RUM'),
+                'token' => SessionTokens::singleUse($GLOBALS['xoopsSecurity'], 'DEBUGBAR_RUM'),
             ];
 
             return '<script>window.XoopsDebugbarRum = ' . json_encode($rum, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';</script>' . "\n"

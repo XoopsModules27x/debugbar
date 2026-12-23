@@ -21,6 +21,7 @@ use XoopsModules\Debugbar\Collector\PreloadEventSpy;
 use XoopsModules\Debugbar\Collector\TemplateResource;
 use XoopsModules\Debugbar\DebugbarLogger;
 use XoopsModules\Debugbar\RayLogger;
+use XoopsModules\Debugbar\SessionTokens;
 
 defined('XOOPS_ROOT_PATH') || exit('Restricted access');
 
@@ -104,6 +105,10 @@ class DebugbarCorePreload extends XoopsPreloadItem
     public static function eventCoreIncludeCommonAuthSuccess(array $args): void
     {
         $logger = DebugbarLogger::getInstance();
+
+        if (session_status() === PHP_SESSION_ACTIVE && (bool) ($GLOBALS['xoopsUserIsAdmin'] ?? false)) {
+            SessionTokens::trimPending();
+        }
 
         // Admin + debug mode + the module's enable switch, as one decision.
         // This is the SAME call beacon.php, explain.php and xdebug-arm.php make,

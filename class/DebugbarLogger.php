@@ -569,10 +569,8 @@ class DebugbarLogger
     }
 
     /**
-     * Create the EXPLAIN CSRF token while the authenticated request session
-     * is open. Reusable (not single-use): one page load may EXPLAIN several
-     * rows. Validation happens in explain.php via the same standard XOOPS
-     * security-token store — no bespoke signing secret is involved.
+     * Prepare the session's reusable EXPLAIN CSRF token while the authenticated
+     * request session is open.
      */
     public function prepareExplainToken(): void
     {
@@ -587,7 +585,7 @@ class DebugbarLogger
             if (session_status() !== PHP_SESSION_ACTIVE) {
                 session_start();
             }
-            $this->explainToken = $GLOBALS['xoopsSecurity']->createToken(0, 'DEBUGBAR_EXPLAIN');
+            $this->explainToken = SessionTokens::explain($GLOBALS['xoopsSecurity']);
         } catch (\Throwable $e) {
             $this->explainToken = '';
         }
